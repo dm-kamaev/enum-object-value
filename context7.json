@@ -5,13 +5,12 @@
   "branch": "master",
   "excludeFolders": ["node_modules", "coverage", "test", ".github", "examples"],
   "rules": [
-    "Import the class as a default export: `import EnumObject from 'enum-object-value'`. Utility types are named exports: `EnumNames`, `EnumValues`, `GetEnumValueByName`, `DeepMutableObject`.",
+    "Import the class as a default export: `import EnumObject from 'enum-object-value'`. In CommonJS use `const { default: EnumObject } = require('enum-object-value')` — the module exports the class under `default`. Utility types are named exports: `EnumNames`, `EnumValues`, `GetEnumValueByName`, `DeepMutableObject`.",
     "Define enum data with `as const` so literal and tuple types are preserved: `new EnumObject({ ADMIN: { ... } } as const)`.",
     "Access members with `enum.prop.ADMIN`, `enum.get('ADMIN')`, or `enum.name.ADMIN`; `get`, `createAsIs`, and `createByGeneralizedTemplate` throw for unknown names.",
     "Iterate with `for...of`, `enum.forEach((name, value) => ...)`, `enum.getNames()`, or `enum.getValues()`.",
-    "Pass `{ order: [...] }` as the second constructor argument to control iteration order; it must be an exact permutation of all member names.",
+    "Pass `{ order: [...] }` as the second constructor argument to control the order of `for...of` and `forEach` only — `getNames()` and `getValues()` always return insertion order; the order must be an exact permutation of all member names.",
     "Use `createAsIs` when the value matches the original member type exactly, and `createByGeneralizedTemplate` for widened values from a database, JSON, or user input.",
     "Derive types with `EnumNames<typeof enum>`, `EnumValues<typeof enum>`, and `GetEnumValueByName<typeof enum, Name>`; use `ReturnType<EnumValues<typeof enum>>` when members are functions."
-  ],
-  "url": "https://context7.com/dm-kamaev/enum-object-value",
+  ]
 }
