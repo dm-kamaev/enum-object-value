@@ -1,4 +1,4 @@
-import EnumObject, { EnumNames, EnumValues, GetEnumValueByName } from '.';
+import EnumObject, { EnumNames, EnumValues, GetEnumValueByName } from '..';
 // import EnumObject, { EnumNames, EnumValues, GetEnumValueByName } from 'enum-object-value';
 
 const data = {
@@ -11,8 +11,6 @@ const userRoleEnum = new EnumObject(data);
 type UserRoleEnumNames = EnumNames<typeof userRoleEnum>;
 //   ^?
 type UserRoleEnumValues = EnumValues<typeof userRoleEnum>;
-
-// const superEnum = new SuperEnum([ 'admin', true, root: true, employee: true });
 
 const ADMIN_NAME = userRoleEnum.name.ADMIN;
 //     ^?
@@ -172,7 +170,7 @@ function showInfo(value: PaymentTypeEnumValues) {
 // }
 
 function getValue<Name extends PaymentTypeEnumNames>(type: Name): GetEnumValueByName<typeof paymentTypeEnum, Name> {
-  return paymentTypeEnum.prop[type];
+  return paymentTypeEnum.get(type);
 }
 
 {

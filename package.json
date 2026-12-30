@@ -4,12 +4,27 @@
   "description": "Create TypeScript enums with object and function values — like Swift associated values or Rust enums",
   "main": "index.js",
   "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.ts",
+        "default": "./index.js"
+      },
+      "default": "./index.js"
+    }
+  },
   "scripts": {
     "test": "make test"
   },
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "index.d.mts",
+    "index.mjs"
   ],
   "keywords": [
     "enum",

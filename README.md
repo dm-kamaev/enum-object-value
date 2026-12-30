@@ -51,6 +51,23 @@ const ADMIN = userRoleEnum.name.ADMIN;
 // ADMIN
 ```
 
+### Creating values
+`createAsIs` creates a value for an existing member. The value must match the original type exactly (literals stay literal, tuples stay fixed):
+```ts
+const admin = userRoleEnum.createAsIs('ADMIN', { value: 'admin', permission: ['create', 'remove', 'read'] });
+// admin: { readonly value: "admin"; readonly permission: readonly ["create", "remove", "read"] }
+```
+
+`createByGeneralizedTemplate` does the same, but accepts a generalized (widened) value: any `string`/`number`/`boolean` instead of literals, mutable arrays instead of readonly tuples. It is for values that come from a database, JSON or user input:
+```ts
+const admin = userRoleEnum.createByGeneralizedTemplate('ADMIN', {
+  value: 'admin1', // any string, not only "admin"
+  permission: ['something', 'create', 'remove', 'read'], // string[] is fine
+});
+// admin: { value: string; permission: string[] }
+```
+Both methods throw an error if the name is not a key of the enum.
+
 ### Iteration
 ```ts
 for (const [name, { value, permission }] of userRoleEnum) {
@@ -82,20 +99,11 @@ userRoleEnum.getNames();
 // ("ROOT" | "ADMIN" | "EMPLOYEE")[]
 
 userRoleEnum.getValues();
-// {
-//     readonly ROOT: {
-//         readonly value: "root";
-//         readonly permission: readonly ["create:admin", "create", "remove", "read"];
-//     };
-//     readonly ADMIN: {
-//         readonly value: "admin";
-//         readonly permission: readonly ["create", "remove", "read"];
-//     };
-//     readonly EMPLOYEE: {
-//         readonly value: "employee";
-//         readonly permission: readonly ["read"];
-//     };
-// }
+// [
+//     { readonly value: "root"; readonly permission: readonly ["create:admin", "create", "remove", "read"] },
+//     { readonly value: "admin"; readonly permission: readonly ["create", "remove", "read"] },
+//     { readonly value: "employee"; readonly permission: readonly ["read"] },
+// ]
 ```
 ### Typings
 You can get type of names and values of enum with utility types: `EnumNames` and `EnumValues`.
@@ -158,11 +166,11 @@ const card = paymentTypeEnum.prop.CARD('234234', 'Peter D', new Date());
 showInfo(card);
 
 function getValue<Name extends PaymentTypeEnumNames>(type: Name): GetEnumValueByName<typeof paymentTypeEnum, Name> {
-  return paymentTypeEnum.prop[type];
+  return paymentTypeEnum.get(type);
 }
 
 const createCard = getValue('CARD');
-const card = createCard('11313', 'Peter D', new Date());
+const card2 = createCard('11313', 'Peter D', new Date());
 ```
 
 

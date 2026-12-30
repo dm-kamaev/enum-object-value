@@ -8,5 +8,7 @@ mysql.config.json
 
 index.js
 index.d.ts
+examples/*.js
+examples/*.d.ts
 test/*.js
 test/*.d.ts

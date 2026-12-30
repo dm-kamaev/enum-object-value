@@ -1,102 +1,119 @@
-type _EnumValues<Input extends Record<any, any>> = Input[keyof Input];
-type _EnumNames<Input extends Record<any, any>> = keyof Input;
+type _EnumNames<Input extends Record<any, any>> = Extract<keyof Input, string> | `${Extract<keyof Input, number>}`;
 
-type CreateHashNames<Input extends Record<any, any>> = { [key in keyof Input]: key };
+type _NameToKey<Name> = Name extends `${infer Num extends number}` ? Num : Name;
 
-type Mutable<T> = {
-  -readonly [K in keyof T]: T[K] extends string
-    ? string
-    : T[K] extends number
-      ? number
-      : T[K] extends boolean
-        ? boolean
-        : T[K] extends [string]
-          ? string[]
-          : T[K] extends infer Object
-            ? Mutable<Object>
-            : never;
-};
+type _EnumValues<Input extends Record<any, any>> = Input[_NameToKey<_EnumNames<Input>>];
 
-type DeepMutableArray<T> = Array<DeepMutable<Mutable<T>>>;
+type _NameType<Input extends Record<any, any>> = Exclude<keyof Input, symbol> | _EnumNames<Input>;
+
+type CreateHashNames<Input extends Record<any, any>> = { [key in _EnumNames<Input>]: key };
+
+type DeepMutableArray<T> = Array<DeepMutable<T>>;
+
 export type DeepMutableObject<T> = {
-  [P in keyof T]-?: DeepMutable<Mutable<T[P]>>;
+  [P in keyof T]-?: DeepMutable<T[P]>;
 };
 
 type DeepMutable<T> = T extends (...args: any[]) => any
   ? T
-  : T extends any[]
-    ? DeepMutableArray<T[number]>
-    : T extends object
-      ? DeepMutableObject<T>
-      : T;
-
-type UpCast<T> = { [K in keyof T]: T[K] extends string ? string : T[K] };
+  : T extends string
+    ? string
+    : T extends number
+      ? number
+      : T extends boolean
+        ? boolean
+        : T extends readonly unknown[]
+          ? DeepMutableArray<T[number]>
+          : T extends object
+            ? DeepMutableObject<T>
+            : T;
 
 export default class EnumObject<InputObj extends Record<any, any> = Record<any, any>> {
-  public readonly name: CreateHashNames<InputObj> = {} as CreateHashNames<InputObj>;
+  public readonly name: CreateHashNames<InputObj> = Object.create(null) as CreateHashNames<InputObj>;
+  private readonly keys: Array<_EnumNames<InputObj>>;
+  private readonly options?: { order?: Array<_EnumNames<InputObj>> };
 
   constructor(
     public readonly prop: InputObj,
-    private readonly options?: { order?: Array<_EnumNames<InputObj>> },
+    options?: { order?: Array<_EnumNames<InputObj>> },
   ) {
-    (Object.keys(prop) as Array<_EnumNames<InputObj>>).forEach((name) => {
-      this.name[name] = name;
+    this.keys = Object.keys(prop) as Array<_EnumNames<InputObj>>;
+    this.keys.forEach((name) => {
+      (this.name as Record<string, _EnumNames<InputObj>>)[name] = name;
     });
+
+    if (options?.order) {
+      const order = [...options.order];
+      const keySet = new Set<string>(this.keys);
+      if (
+        order.length !== this.keys.length ||
+        new Set(order).size !== order.length ||
+        order.some((name) => !keySet.has(name))
+      ) {
+        throw new Error(`Invalid order: expected a permutation of [${this.keys.join(', ')}]`);
+      }
+      this.options = { ...options, order };
+    }
   }
 
-  createAsIs<const Name extends _EnumNames<InputObj> & (string | boolean | number)>(name: Name, value: InputObj[Name]) {
-    const result = new EnumObject({ [name]: value }).get(name);
-    return result;
-  }
-
-  // createByTemplate<Name extends _EnumNames<InputObj> & (string | boolean | number)>(
-  //   name: Name,
-  //   value: DeepMutable<InputObj[Name]>,
-  // ) {
-  //   return new EnumObject({ [name]: value }).get(name);
-  // }
-
-  createByGeneralizedTemplate<Name extends _EnumNames<InputObj> & (string | boolean | number)>(
+  createAsIs<const Name extends _NameType<InputObj>>(
     name: Name,
-    value: UpCast<DeepMutable<InputObj>[Name]>,
-  ) {
-    return new EnumObject({ [name]: value }).get(name);
+    value: InputObj[_NameToKey<Name>],
+  ): InputObj[_NameToKey<Name>] {
+    if (!Object.hasOwn(this.prop, name)) {
+      throw new Error(`Not found key: "${name}"`);
+    }
+    return value;
+  }
+
+  createByGeneralizedTemplate<Name extends _NameType<InputObj>>(
+    name: Name,
+    value: DeepMutable<InputObj>[_NameToKey<Name>],
+  ): DeepMutable<InputObj>[_NameToKey<Name>] {
+    if (!Object.hasOwn(this.prop, name)) {
+      throw new Error(`Not found key: "${name}"`);
+    }
+    return value;
   }
 
   forEach(handler: (name: _EnumNames<InputObj>, value: _EnumValues<InputObj>) => void) {
-    const keys = this.options?.order || this.getNames();
+    const keys = this.options?.order ?? this.keys;
+    const prop = this.prop as Record<string, InputObj[keyof InputObj]>;
     keys.forEach((name) => {
-      const value = this.prop[name];
+      const value = prop[name] as _EnumValues<InputObj>;
       handler(name, value);
     });
   }
 
-  get<Name extends _EnumNames<InputObj> & (string | boolean | number)>(name: Name) {
+  get<Name extends _NameType<InputObj>>(name: Name): InputObj[_NameToKey<Name>] {
     if (!Object.hasOwn(this.prop, name)) {
       throw new Error(`Not found key: "${name}"`);
     }
-
-    return this.prop[name];
+    return (this.prop as Record<string, InputObj[keyof InputObj]>)[String(name)] as InputObj[_NameToKey<Name>];
   }
 
-  getNames() {
-    return Object.keys(this.prop) as Array<_EnumNames<InputObj>>;
+  getNames(): Array<_EnumNames<InputObj>> {
+    return [...this.keys];
   }
 
-  getValues() {
+  getValues(): Array<_EnumValues<InputObj>> {
     return Object.values(this.prop) as Array<_EnumValues<InputObj>>;
   }
 
-  *[Symbol.iterator](): Generator<[keyof InputObj, InputObj[keyof InputObj]], void, unknown> {
-    const keys = this.options?.order || this.getNames();
+  *[Symbol.iterator](): Generator<[_EnumNames<InputObj>, _EnumValues<InputObj>], void, unknown> {
+    const keys = this.options?.order ?? this.keys;
+    const prop = this.prop as Record<string, InputObj[keyof InputObj]>;
     for (let i = 0, l = keys.length; i < l; i++) {
       const name = keys[i];
-      const value = this.prop[name];
+      const value = prop[name] as _EnumValues<InputObj>;
       yield [name, value];
     }
   }
 }
 
-export type EnumValues<Input extends EnumObject> = Input['prop'][keyof Input['prop']];
-export type EnumNames<Input extends EnumObject> = keyof Input['prop'];
-export type GetEnumValueByName<Input extends EnumObject, Name extends keyof Input['prop']> = Input['prop'][Name];
+export type EnumValues<Input extends EnumObject> = Input['prop'][_NameToKey<_EnumNames<Input['prop']>>];
+export type EnumNames<Input extends EnumObject> = _EnumNames<Input['prop']>;
+export type GetEnumValueByName<
+  Input extends EnumObject,
+  Name extends EnumNames<Input>,
+> = Input['prop'][_NameToKey<Name>];
