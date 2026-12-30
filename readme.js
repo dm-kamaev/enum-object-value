@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const _1 = __importDefault(require("."));
+// import EnumObject, { EnumNames, EnumValues, GetEnumValueByName } from 'enum-object-value';
 const data = {
     ROOT: { value: 'root', permission: ['create:admin', 'create', 'remove', 'read'] },
     ADMIN: { value: 'admin', permission: ['create', 'remove', 'read'] },

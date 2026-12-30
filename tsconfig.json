@@ -11,8 +11,9 @@
       "jest"
     ],
     "declaration": true,
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    "module": "node16",
+    "moduleResolution": "node16",
+    "isolatedModules": true,
     "strict": true,
     "noUnusedLocals": false,
     "noImplicitAny": false,

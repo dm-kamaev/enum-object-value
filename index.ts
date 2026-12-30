@@ -1,27 +1,24 @@
 type _EnumValues<Input extends Record<any, any>> = Input[keyof Input];
 type _EnumNames<Input extends Record<any, any>> = keyof Input;
 
-type СreateHashNames<Input extends Record<any, any>> = { [key in keyof Input]: key };
+type CreateHashNames<Input extends Record<any, any>> = { [key in keyof Input]: key };
 
 type Mutable<T> = {
   -readonly [K in keyof T]: T[K] extends string
     ? string
     : T[K] extends number
       ? number
-      : T[K] extends number
-        ? number
+      : T[K] extends boolean
+        ? boolean
         : T[K] extends [string]
           ? string[]
           : T[K] extends infer Object
-            ? // eslint-disable-next-line @typescript-eslint/ban-types
-              Mutable<Object>
+            ? Mutable<Object>
             : never;
 };
 
-// eslint-disable-next-line no-use-before-define
 type DeepMutableArray<T> = Array<DeepMutable<Mutable<T>>>;
 export type DeepMutableObject<T> = {
-  // eslint-disable-next-line no-use-before-define
   [P in keyof T]-?: DeepMutable<Mutable<T[P]>>;
 };
 
@@ -36,7 +33,7 @@ type DeepMutable<T> = T extends (...args: any[]) => any
 type UpCast<T> = { [K in keyof T]: T[K] extends string ? string : T[K] };
 
 export default class EnumObject<InputObj extends Record<any, any> = Record<any, any>> {
-  public readonly name: СreateHashNames<InputObj> = {} as СreateHashNames<InputObj>;
+  public readonly name: CreateHashNames<InputObj> = {} as CreateHashNames<InputObj>;
 
   constructor(
     public readonly prop: InputObj,
@@ -75,7 +72,7 @@ export default class EnumObject<InputObj extends Record<any, any> = Record<any, 
   }
 
   get<Name extends _EnumNames<InputObj> & (string | boolean | number)>(name: Name) {
-    if (!(name in this.prop)) {
+    if (!Object.hasOwn(this.prop, name)) {
       throw new Error(`Not found key: "${name}"`);
     }
 

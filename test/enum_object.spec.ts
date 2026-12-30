@@ -74,6 +74,7 @@ describe('[EnumObject]', () => {
 
   it('get not exist key', () => {
     expect(() => userRoleEnum.get('address' as any)).toThrow(Error);
+    expect(() => userRoleEnum.get('toString' as any)).toThrow(Error);
   });
 
   it('createAsIs', () => {
