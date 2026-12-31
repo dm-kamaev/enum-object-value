@@ -12,3 +12,7 @@ examples/*.js
 examples/*.d.ts
 test/*.js
 test/*.d.ts
+test/*.mjs
+test/*.cjs
+test/*.d.mts
+test/*.d.cts

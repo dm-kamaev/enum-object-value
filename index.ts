@@ -4,14 +4,15 @@ type _NameToKey<Name> = Name extends `${infer Num extends number}` ? Num : Name;
 
 type _EnumValues<Input extends Record<any, any>> = Input[_NameToKey<_EnumNames<Input>>];
 
-type _NameType<Input extends Record<any, any>> = Exclude<keyof Input, symbol> | _EnumNames<Input>;
+type _NameType<Input extends Record<any, any>> =
+  Exclude<keyof Input, symbol> | _EnumNames<Input> | _NameToKey<_EnumNames<Input>>;
 
 type CreateHashNames<Input extends Record<any, any>> = { [key in _EnumNames<Input>]: key };
 
 type DeepMutableArray<T> = Array<DeepMutable<T>>;
 
 export type DeepMutableObject<T> = {
-  [P in keyof T]-?: DeepMutable<T[P]>;
+  -readonly [P in keyof T]-?: DeepMutable<T[P]>;
 };
 
 type DeepMutable<T> = T extends (...args: any[]) => any
@@ -43,7 +44,7 @@ export default class EnumObject<InputObj extends Record<any, any> = Record<any, 
     });
 
     if (options?.order) {
-      const order = [...options.order];
+      const order = options.order.map((name) => String(name)) as Array<_EnumNames<InputObj>>;
       const keySet = new Set<string>(this.keys);
       if (
         order.length !== this.keys.length ||
@@ -89,7 +90,7 @@ export default class EnumObject<InputObj extends Record<any, any> = Record<any, 
     if (!Object.hasOwn(this.prop, name)) {
       throw new Error(`Not found key: "${name}"`);
     }
-    return (this.prop as Record<string, InputObj[keyof InputObj]>)[String(name)] as InputObj[_NameToKey<Name>];
+    return this.prop[name as keyof InputObj] as InputObj[_NameToKey<Name>];
   }
 
   getNames(): Array<_EnumNames<InputObj>> {

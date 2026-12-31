@@ -1,6 +1,6 @@
 {
   "name": "enum-object-value",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Create TypeScript enums with object and function values — like Swift associated values or Rust enums",
   "main": "index.js",
   "types": "index.d.ts",

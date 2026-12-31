@@ -188,6 +188,30 @@ describe('[EnumObject: edge cases]', () => {
     expect(numericEnum.name['1']).toBe('1');
     expect(numericEnum.get('1')).toBe('one');
     expect(numericEnum.get(1)).toBe('one');
+
+    const quotedNumericEnum = new EnumObject({ '1': 'one' } as const);
+    expect(quotedNumericEnum.get('1')).toBe('one');
+    expect(quotedNumericEnum.get(1)).toBe('one');
+  });
+
+  it('normalizes numeric order entries to strings', () => {
+    const e = new EnumObject({ 1: 'one', 2: 'two' } as const, { order: [2, 1] as any });
+    const names: string[] = [];
+    e.forEach((name) => names.push(name));
+
+    expect(e.getNames()).toEqual(['1', '2']);
+    expect(names).toEqual(['2', '1']);
+    expect([...e].map(([name]) => name)).toEqual(['2', '1']);
+    expect(() => new EnumObject({ 1: 'one' } as const, { order: [1, '1'] as any })).toThrow();
+  });
+
+  it('createByGeneralizedTemplate returns mutable fields', () => {
+    const e = new EnumObject({ ADMIN: { value: 'admin', permission: ['read'] } } as const);
+    const admin = e.createByGeneralizedTemplate('ADMIN', { value: 'other', permission: ['write'] });
+    admin.value = 'changed';
+    admin.permission.push('more');
+
+    expect(admin).toEqual({ value: 'changed', permission: ['write', 'more'] });
   });
 
   it('does not break on __proto__ key', () => {
@@ -204,6 +228,7 @@ describe('[EnumObject: edge cases]', () => {
 
     expect(symEnum.getNames()).toEqual([]);
     expect(symEnum.getValues()).toEqual([]);
+    expect(symEnum.get(sym as never)).toBe('x');
   });
 
   it('createAsIs validates the name', () => {
